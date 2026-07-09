@@ -83,6 +83,8 @@ CONFIGURABLE_TOOLSETS = [
     ("discord_admin",   "🛡️  Discord Server Admin",    "list channels/roles, pin, assign roles"),
     ("yuanbao",          "🤖 Yuanbao",                  "group info, member queries, DM"),
     ("computer_use",     "🖱️  Computer Use (macOS/Windows/Linux)", "background desktop control via cua-driver"),
+    ("hermes-cli",        "🧠 Hermes CLI",                      "full CLI toolset for terminal use"),
+    ("hermes-telegram",   "💬 Hermes Telegram",                 "Telegram bot toolset"),
 ]
 
 
