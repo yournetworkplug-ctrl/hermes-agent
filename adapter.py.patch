@@ -1,0 +1,65 @@
+--- a/plugins/platforms/telegram/adapter.py
++++ b/plugins/platforms/telegram/adapter.py
+@@ -942,8 +942,11 @@
+                     normalized_user_id,
+                     exc_info=True,
+                 )
+-        allowed_csv = os.getenv("TELEGRAM_ALLOWED_USERS", "").strip()
++        try:
++            from gateway.authz_mixin import _auth_env
++            allowed_csv = _auth_env("TELEGRAM_ALLOWED_USERS", "")
++        except Exception:
++            allowed_csv = os.getenv("TELEGRAM_ALLOWED_USERS", "").strip()
+         if not allowed_csv:
+             # Fail-closed: no allowlist means deny by default.
+             # The runner auth path in _is_user_authorized() handles
+@@ -1014,7 +1017,21 @@
+                 )
+
+     def _telegram_auth_env_configured(self) -> bool:
+-        """Return True when Telegram auth env vars make an early decision safe."""
++        """Return True when Telegram auth env vars make an early decision safe.
++
++        Reads via ``gateway.authz_mixin._auth_env`` so the active profile's
++        secret scope is consulted first when multiplexing is on. Falls back
++        to the process-global ``os.environ`` only when no scope is installed
++        (single-profile gateways, or the pre-scope window during adapter
++        construction).
++        """
++        try:
++            from gateway.authz_mixin import _auth_env
++        except Exception:
++            _auth_env = None
+         keys = (
+             "TELEGRAM_ALLOWED_USERS",
+             "TELEGRAM_GROUP_ALLOWED_USERS",
+@@ -1024,7 +1041,15 @@
+             "GATEWAY_ALLOWED_USERS",
+             "GATEWAY_ALLOW_ALL_USERS",
+         )
+-        return any(os.getenv(key, "").strip() for key in keys)
++        for key in keys:
++            getter = _auth_env if _auth_env is not None else (lambda k, default="": os.getenv(k, default))
++            try:
++                if getter(key, "").strip():
++                    return True
++            except Exception:
++                if os.getenv(key, "").strip():
++                    return True
++        return False
+
+     def _is_user_authorized_from_message(self, message: Message) -> bool:
+         """Check if the sender of a Telegram message is authorized.
+@@ -1115,7 +1140,11 @@
+                     user_id,
+                     exc_info=True,
+                 )
+-        allowed_csv = os.getenv("TELEGRAM_ALLOWED_USERS", "").strip()
++        try:
++            from gateway.authz_mixin import _auth_env
++            allowed_csv = _auth_env("TELEGRAM_ALLOWED_USERS", "")
++        except Exception:
++            allowed_csv = os.getenv("TELEGRAM_ALLOWED_USERS", "").strip()
+         if not allowed_csv:
+             return True
+         allowed_ids = {uid.strip() for uid in allowed_csv.split(",") if uid.strip()}
